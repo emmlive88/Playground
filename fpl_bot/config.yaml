@@ -1,7 +1,7 @@
 # Опис аддона для Home Assistant.
 # Змінив щось у файлах аддона — підніми version, і в HA з'явиться кнопка «Оновити».
 name: FPL Bot
-version: "1.0.0"
+version: "1.0.1"
 slug: fpl_bot
 description: Telegram-бот FPL-ліги — цілодобово відповідає адмінам в особистих
 url: https://github.com/emmlive88/Playground
