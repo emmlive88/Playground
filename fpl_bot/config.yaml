@@ -19,7 +19,7 @@ startup: application
 options:
   telegram_bot_token: ""
   fpl_league_id: 811331
-  admin_usernames: "aemmlive,terebok"
+  admin_usernames: ""
   git_repo: "git@github.com:emmlive88/Fpl-league-bot.git"
   git_branch: "main"
 schema:
