@@ -1,0 +1,5 @@
+# Це репозиторій доповнень (аддонів) для Home Assistant.
+# Додай його адресу в «Налаштування → Доповнення → Магазин → ⋮ → Репозиторії».
+name: Аддони emmlive88
+url: https://github.com/emmlive88/Playground
+maintainer: emmlive88

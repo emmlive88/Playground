@@ -1,0 +1,30 @@
+# Опис аддона для Home Assistant.
+# Змінив щось у файлах аддона — підніми version, і в HA з'явиться кнопка «Оновити».
+name: FPL Bot
+version: "1.0.0"
+slug: fpl_bot
+description: Telegram-бот FPL-ліги — цілодобово відповідає адмінам в особистих
+url: https://github.com/emmlive88/Playground
+arch:
+  - aarch64
+  - amd64
+  - armv7
+# Звичайний скрипт, без складної системи служб усередині
+init: false
+# Стартує сам після перезавантаження Home Assistant
+boot: auto
+startup: application
+
+# Що можна вписати у вкладці «Конфігурація» (значення за замовчуванням)
+options:
+  telegram_bot_token: ""
+  fpl_league_id: 811331
+  admin_usernames: "aemmlive,terebok"
+  git_repo: "git@github.com:emmlive88/Fpl-league-bot.git"
+  git_branch: "main"
+schema:
+  telegram_bot_token: password
+  fpl_league_id: int
+  admin_usernames: str
+  git_repo: str
+  git_branch: str
