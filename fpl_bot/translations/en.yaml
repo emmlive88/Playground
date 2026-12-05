@@ -1,0 +1,16 @@
+configuration:
+  telegram_bot_token:
+    name: Токен бота
+    description: Токен від @BotFather (вигляд 123456789:AAE…). Той самий, що в секретах GitHub.
+  fpl_league_id:
+    name: ID ліги FPL
+    description: Число з адреси сторінки ліги …/leagues/811331/standings/c
+  admin_usernames:
+    name: Адміни
+    description: Telegram-юзернейми без @, через кому. Лише їм бот відповідає в особистих.
+  git_repo:
+    name: Репозиторій бота
+    description: Звідки брати код (SSH-адреса). Зазвичай не чіпати.
+  git_branch:
+    name: Гілка
+    description: Яку гілку запускати. Зазвичай main.
