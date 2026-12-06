@@ -7,6 +7,7 @@
 #      (його треба додати в GitHub як Deploy key з правом запису).
 #   3. Забирає код бота з приватного репозиторію (або оновлює його).
 #   4. Запускає слухача: python3 bot.py --listen. Упав — перезапускає.
+#      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло).
 #
 # Усе, що має пережити перезапуск, лежить у /data (ключ, код, offset).
 
@@ -30,6 +31,8 @@ FPL_LEAGUE_ID="$(option fpl_league_id)"
 ADMIN_USERNAMES="$(option admin_usernames)"
 GIT_REPO="$(option git_repo)"
 GIT_BRANCH="$(option git_branch)"
+# Необов'язково: токен для будильника GitHub Actions (порожньо — будильник вимкнений)
+GH_DISPATCH_TOKEN="$(option github_token)"
 
 if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
     fail "Не вписано telegram_bot_token. Відкрий вкладку «Конфігурація» аддона, впиши токен від @BotFather і запусти аддон знову."
@@ -91,7 +94,7 @@ git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 log_info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
 
 # --- 4. Запуск слухача -------------------------------------------------------
-export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES
+export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN
 cd "$REPO_DIR" || fail "Немає папки з кодом"
 while true; do
     python3 -u bot.py --listen
