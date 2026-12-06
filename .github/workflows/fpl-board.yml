@@ -1,0 +1,72 @@
+# Mini App «Табло ліги» для Telegram-бота FPL.
+#
+# Код бота лежить у ПРИВАТНОМУ репо emmlive88/Fpl-league-bot, а сайт
+# (GitHub Pages) — тут, у публічному Playground: так Pages безкоштовні,
+# а код бота лишається закритим.
+#
+# Кожні 30 хв: забираємо код бота (токен лише для читання — секрет FPL_REPO_TOKEN),
+# збираємо свіжі дані з FPL (python bot.py --webapp → webapp/data.json)
+# і викладаємо папку webapp/ на https://emmlive88.github.io/Playground/
+#
+# Один раз треба:
+#   1. Secrets → Actions → секрет FPL_REPO_TOKEN (токен GitHub, див. README бота).
+#   2. Settings → Pages → Source: «GitHub Actions».
+name: Табло ліги FPL
+
+on:
+  schedule:
+    # О :07 і :37 (UTC) — не о :00/:30, там GitHub пропускає запуски
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Одна викладка за раз
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      # ID ліги не секрет (він і так у налаштуваннях аддона)
+      FPL_LEAGUE_ID: "811331"
+    steps:
+      - name: Забрати код бота з приватного репо
+        uses: actions/checkout@v4
+        with:
+          repository: emmlive88/Fpl-league-bot
+          ref: main
+          token: ${{ secrets.FPL_REPO_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Встановити залежності
+        run: pip install -r requirements.txt
+
+      - name: Зібрати дані табло
+        id: data
+        # Якщо FPL саме оновлюється і не відповідає — не страшно:
+        # на сайті лишиться попередня версія, наступний запуск оновить.
+        continue-on-error: true
+        run: python bot.py --webapp
+
+      - name: Підготувати сторінку
+        if: steps.data.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: webapp
+
+      - name: Викласти на GitHub Pages
+        if: steps.data.outcome == 'success'
+        id: deploy
+        uses: actions/deploy-pages@v4
