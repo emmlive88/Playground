@@ -7,6 +7,7 @@
 #      (його треба додати в GitHub як Deploy key з правом запису).
 #   3. Забирає код бота з приватного репозиторію (або оновлює його).
 #   4. Запускає слухача: python3 bot.py --listen. Упав — перезапускає.
+#      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло).
 #
 # Усе, що має пережити перезапуск, лежить у /data (ключ, код, offset).
 
@@ -20,6 +21,11 @@ FPL_LEAGUE_ID="$(bashio::config 'fpl_league_id')"
 ADMIN_USERNAMES="$(bashio::config 'admin_usernames')"
 GIT_REPO="$(bashio::config 'git_repo')"
 GIT_BRANCH="$(bashio::config 'git_branch')"
+# Необов'язково: токен для будильника GitHub Actions (порожньо — будильник вимкнений)
+GH_DISPATCH_TOKEN=""
+if bashio::config.has_value 'github_token'; then
+    GH_DISPATCH_TOKEN="$(bashio::config 'github_token')"
+fi
 
 if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ "$TELEGRAM_BOT_TOKEN" = "null" ]; then
     bashio::exit.nok "Не вписано telegram_bot_token. Відкрий вкладку «Конфігурація» аддона, впиши токен від @BotFather і запусти аддон знову."
@@ -79,7 +85,7 @@ git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 bashio::log.info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
 
 # --- 4. Запуск слухача -------------------------------------------------------
-export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES
+export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN
 cd "$REPO_DIR" || bashio::exit.nok "Немає папки з кодом"
 while true; do
     python3 -u bot.py --listen
