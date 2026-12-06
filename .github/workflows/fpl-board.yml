@@ -4,12 +4,12 @@
 # (GitHub Pages) — тут, у публічному Playground: так Pages безкоштовні,
 # а код бота лишається закритим.
 #
-# Кожні 30 хв: забираємо код бота (ключ лише для читання — секрет FPL_REPO_KEY),
+# Кожні 30 хв: забираємо код бота (токен лише для читання — секрет FPL_REPO_TOKEN),
 # збираємо свіжі дані з FPL (python bot.py --webapp → webapp/data.json)
 # і викладаємо папку webapp/ на https://emmlive88.github.io/Playground/
 #
 # Один раз треба:
-#   1. Secrets → Actions → секрет FPL_REPO_KEY (приватний ключ, див. README бота).
+#   1. Secrets → Actions → секрет FPL_REPO_TOKEN (токен GitHub, див. README бота).
 #   2. Settings → Pages → Source: «GitHub Actions».
 name: Табло ліги FPL
 
@@ -44,7 +44,7 @@ jobs:
         with:
           repository: emmlive88/Fpl-league-bot
           ref: main
-          ssh-key: ${{ secrets.FPL_REPO_KEY }}
+          token: ${{ secrets.FPL_REPO_TOKEN }}
 
       - uses: actions/setup-python@v5
         with:
