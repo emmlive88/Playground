@@ -14,3 +14,6 @@ configuration:
   git_branch:
     name: Гілка
     description: Яку гілку запускати. Зазвичай main.
+  github_token:
+    name: Токен GitHub для будильника
+    description: Необов'язково. Fine-grained токен лише на Fpl-league-bot і Playground з правом «Actions — Read and write». Бот сам запускатиме пости й оновлення табло, бо розклад GitHub пропускає запуски.
