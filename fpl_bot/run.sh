@@ -8,6 +8,7 @@
 #   3. Забирає код бота з приватного репозиторію (або оновлює його).
 #   4. Запускає слухача: python3 bot.py --listen. Упав — перезапускає.
 #      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло).
+#      Якщо вписано ID чату ліги — ще й пише онлайн-голи в групу.
 #
 # Усе, що має пережити перезапуск, лежить у /data (ключ, код, offset).
 
@@ -25,6 +26,12 @@ GIT_BRANCH="$(bashio::config 'git_branch')"
 GH_DISPATCH_TOKEN=""
 if bashio::config.has_value 'github_token'; then
     GH_DISPATCH_TOKEN="$(bashio::config 'github_token')"
+fi
+
+# Необов'язково: ID групи ліги — для онлайн-голів (порожньо — вимкнені)
+TELEGRAM_CHAT_ID=""
+if bashio::config.has_value 'telegram_chat_id'; then
+    TELEGRAM_CHAT_ID="$(bashio::config 'telegram_chat_id')"
 fi
 
 if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ "$TELEGRAM_BOT_TOKEN" = "null" ]; then
@@ -85,7 +92,7 @@ git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 bashio::log.info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
 
 # --- 4. Запуск слухача -------------------------------------------------------
-export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN
+export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN TELEGRAM_CHAT_ID
 cd "$REPO_DIR" || bashio::exit.nok "Немає папки з кодом"
 while true; do
     python3 -u bot.py --listen
