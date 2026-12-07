@@ -17,3 +17,6 @@ configuration:
   github_token:
     name: Токен GitHub для будильника
     description: Необов'язково. Fine-grained токен лише на Fpl-league-bot і Playground з правом «Actions — Read and write». Бот сам запускатиме пости й оновлення табло, бо розклад GitHub пропускає запуски.
+  telegram_chat_id:
+    name: ID чату ліги
+    description: Необов'язково. Той самий TELEGRAM_CHAT_ID, що в секретах GitHub (вигляд -100…). Потрібен для онлайн-голів — без нього вони вимкнені.

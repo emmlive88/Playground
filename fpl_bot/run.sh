@@ -8,6 +8,7 @@
 #   3. Забирає код бота з приватного репозиторію (або оновлює його).
 #   4. Запускає слухача: python3 bot.py --listen. Упав — перезапускає.
 #      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло).
+#      Якщо вписано ID чату ліги — ще й пише онлайн-голи в групу.
 #
 # Усе, що має пережити перезапуск, лежить у /data (ключ, код, offset).
 
@@ -33,6 +34,8 @@ GIT_REPO="$(option git_repo)"
 GIT_BRANCH="$(option git_branch)"
 # Необов'язково: токен для будильника GitHub Actions (порожньо — будильник вимкнений)
 GH_DISPATCH_TOKEN="$(option github_token)"
+# Необов'язково: ID групи ліги — для онлайн-голів (порожньо — вимкнені)
+TELEGRAM_CHAT_ID="$(option telegram_chat_id)"
 
 if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
     fail "Не вписано telegram_bot_token. Відкрий вкладку «Конфігурація» аддона, впиши токен від @BotFather і запусти аддон знову."
@@ -84,9 +87,22 @@ if [ ! -d "$REPO_DIR/.git" ]; then
     fi
 else
     log_info "Оновлюю код бота (гілка $GIT_BRANCH)…"
-    git -C "$REPO_DIR" fetch -q origin || log_warn "Не вдалося оновити — запускаю те, що є."
-    git -C "$REPO_DIR" checkout -q "$GIT_BRANCH" || log_warn "Немає гілки $GIT_BRANCH — лишаю поточну."
-    git -C "$REPO_DIR" pull -q --rebase || log_warn "git pull не вдався — запускаю те, що є."
+    # Якщо минулого разу git застряг посеред rebase (конфлікт в ideas.md) — скасовуємо
+    git -C "$REPO_DIR" rebase --abort >/dev/null 2>&1
+    if git -C "$REPO_DIR" fetch -q origin; then
+        git -C "$REPO_DIR" checkout -q "$GIT_BRANCH" 2>/dev/null \
+            || git -C "$REPO_DIR" checkout -q -B "$GIT_BRANCH" "origin/$GIT_BRANCH"
+        if ! git -C "$REPO_DIR" pull -q --rebase origin "$GIT_BRANCH"; then
+            # Не вийшло акуратно — беремо код точно як на GitHub.
+            # Ідеї, які ще не встигли запушити, зберігаємо копією в /data.
+            git -C "$REPO_DIR" rebase --abort >/dev/null 2>&1
+            cp "$REPO_DIR/data/ideas.md" /data/ideas_backup.md 2>/dev/null
+            git -C "$REPO_DIR" reset -q --hard "origin/$GIT_BRANCH"
+            log_warn "git pull не вдався — взяв код точно з GitHub. Копія ідей: /data/ideas_backup.md"
+        fi
+    else
+        log_warn "Не вдалося з'єднатися з GitHub — запускаю те, що є."
+    fi
 fi
 # Від чийого імені бот комітить ідеї
 git -C "$REPO_DIR" config user.name "Home Assistant"
@@ -94,7 +110,7 @@ git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 log_info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
 
 # --- 4. Запуск слухача -------------------------------------------------------
-export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN
+export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN TELEGRAM_CHAT_ID
 cd "$REPO_DIR" || fail "Немає папки з кодом"
 while true; do
     python3 -u bot.py --listen
