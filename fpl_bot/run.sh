@@ -82,9 +82,22 @@ if [ ! -d "$REPO_DIR/.git" ]; then
     fi
 else
     bashio::log.info "Оновлюю код бота (гілка $GIT_BRANCH)…"
-    git -C "$REPO_DIR" fetch -q origin || bashio::log.warning "Не вдалося оновити — запускаю те, що є."
-    git -C "$REPO_DIR" checkout -q "$GIT_BRANCH" || bashio::log.warning "Немає гілки $GIT_BRANCH — лишаю поточну."
-    git -C "$REPO_DIR" pull -q --rebase || bashio::log.warning "git pull не вдався — запускаю те, що є."
+    # Якщо минулого разу git застряг посеред rebase (конфлікт в ideas.md) — скасовуємо
+    git -C "$REPO_DIR" rebase --abort >/dev/null 2>&1
+    if git -C "$REPO_DIR" fetch -q origin; then
+        git -C "$REPO_DIR" checkout -q "$GIT_BRANCH" 2>/dev/null \
+            || git -C "$REPO_DIR" checkout -q -B "$GIT_BRANCH" "origin/$GIT_BRANCH"
+        if ! git -C "$REPO_DIR" pull -q --rebase origin "$GIT_BRANCH"; then
+            # Не вийшло акуратно — беремо код точно як на GitHub.
+            # Ідеї, які ще не встигли запушити, зберігаємо копією в /data.
+            git -C "$REPO_DIR" rebase --abort >/dev/null 2>&1
+            cp "$REPO_DIR/data/ideas.md" /data/ideas_backup.md 2>/dev/null
+            git -C "$REPO_DIR" reset -q --hard "origin/$GIT_BRANCH"
+            bashio::log.warning "git pull не вдався — взяв код точно з GitHub. Копія ідей: /data/ideas_backup.md"
+        fi
+    else
+        bashio::log.warning "Не вдалося з'єднатися з GitHub — запускаю те, що є."
+    fi
 fi
 # Від чийого імені бот комітить ідеї
 git -C "$REPO_DIR" config user.name "Home Assistant"
