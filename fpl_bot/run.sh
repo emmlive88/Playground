@@ -29,6 +29,8 @@ option() {
 }
 TELEGRAM_BOT_TOKEN="$(option telegram_bot_token)"
 FPL_LEAGUE_ID="$(option fpl_league_id)"
+# Хто адмін: числові Telegram ID (надійно); нікнейми — лише поки ID не вписані
+ADMIN_IDS="$(option admin_ids)"
 ADMIN_USERNAMES="$(option admin_usernames)"
 GIT_REPO="$(option git_repo)"
 GIT_BRANCH="$(option git_branch)"
@@ -110,7 +112,7 @@ git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 log_info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
 
 # --- 4. Запуск слухача -------------------------------------------------------
-export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_USERNAMES GH_DISPATCH_TOKEN TELEGRAM_CHAT_ID
+export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_IDS ADMIN_USERNAMES GH_DISPATCH_TOKEN TELEGRAM_CHAT_ID
 cd "$REPO_DIR" || fail "Немає папки з кодом"
 while true; do
     python3 -u bot.py --listen
