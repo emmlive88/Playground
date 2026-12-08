@@ -14,3 +14,10 @@
 ```
 https://github.com/emmlive88/Playground
 ```
+
+## 📱 Табло ліги FPL (Telegram Mini App)
+
+Workflow `.github/workflows/fpl-board.yml` кожні 30 хв бере код бота з приватного
+репо Fpl-league-bot, збирає свіжі дані з FPL і викладає табло на
+https://emmlive88.github.io/Playground/ — цю адресу і дано боту в @BotFather.
+Як налаштувати — див. README бота, розділ «Mini App».
