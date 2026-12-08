@@ -52,7 +52,7 @@ if [ ! -f "$KEY" ]; then
         || fail "Не вдалося створити SSH-ключ."
 fi
 # Цей ключ використовує і git тут, і бот, коли пушить ідеї
-export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$SSH_DIR/known_hosts"
+export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$SSH_DIR/known_hosts -o ConnectTimeout=20"
 
 show_key() {
     log_warn "=================================================================="
@@ -69,16 +69,21 @@ show_key() {
     log_warn "=================================================================="
 }
 
-attempt=0
-until git ls-remote "$GIT_REPO" >/dev/null 2>&1; do
-    # Нагадуємо ключ одразу і далі раз на ~5 хвилин, щоб не засмічувати журнал
-    if [ $((attempt % 10)) -eq 0 ]; then
-        show_key
-    fi
-    attempt=$((attempt + 1))
-    sleep 30
-done
-log_info "GitHub пускає ✅"
+# Чекаємо GitHub, лише якщо коду ще нема (перший запуск): без нього нічого запускати.
+# Якщо код уже є — не чекаємо: після перезавантаження інтернет чи GitHub можуть
+# бути недоступні, а бот має запуститись і з тим кодом, що є (див. крок 3).
+if [ ! -d "$REPO_DIR/.git" ]; then
+    attempt=0
+    until git ls-remote "$GIT_REPO" >/dev/null 2>&1; do
+        # Нагадуємо ключ одразу і далі раз на ~5 хвилин, щоб не засмічувати журнал
+        if [ $((attempt % 10)) -eq 0 ]; then
+            show_key
+        fi
+        attempt=$((attempt + 1))
+        sleep 30
+    done
+    log_info "GitHub пускає ✅"
+fi
 
 # --- 3. Код бота -------------------------------------------------------------
 if [ ! -d "$REPO_DIR/.git" ]; then
@@ -103,7 +108,8 @@ else
             log_warn "git pull не вдався — взяв код точно з GitHub. Копія ідей: /data/ideas_backup.md"
         fi
     else
-        log_warn "Не вдалося з'єднатися з GitHub — запускаю те, що є."
+        log_warn "Не вдалося з'єднатися з GitHub — запускаю код, що вже є (оновлю при наступному старті)."
+        log_warn "Якщо це повторюється при живому інтернеті — перевір Deploy key у GitHub (ключ: $(cat "$KEY.pub"))."
     fi
 fi
 # Від чийого імені бот комітить ідеї
