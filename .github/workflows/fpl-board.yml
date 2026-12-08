@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     env:
       # ID ліги не секрет (він і так у налаштуваннях аддона)
       FPL_LEAGUE_ID: "811331"
@@ -66,7 +66,19 @@ jobs:
         with:
           path: webapp
 
+      # Буває, GitHub щойно завантажену сторінку ще «не бачить» і відповідає
+      # «No artifacts named github-pages were found». Тоді чекаємо хвилину і пробуємо ще раз.
       - name: Викласти на GitHub Pages
         if: steps.data.outcome == 'success'
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Почекати хвилину перед повтором
+        if: steps.data.outcome == 'success' && steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - name: Викласти на GitHub Pages (повтор)
+        if: steps.data.outcome == 'success' && steps.deploy.outcome == 'failure'
+        id: deploy_retry
         uses: actions/deploy-pages@v4
