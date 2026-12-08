@@ -4,10 +4,11 @@
 # Що робить:
 #   1. Читає налаштування з вкладки «Конфігурація».
 #   2. Перший раз створює SSH-ключ і показує його в журналі
-#      (його треба додати в GitHub як Deploy key з правом запису).
+#      (його треба додати в GitHub як Deploy key — лише читання, без «Allow write access»).
 #   3. Забирає код бота з приватного репозиторію (або оновлює його).
 #   4. Запускає слухача: python3 bot.py --listen. Упав — перезапускає.
-#      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло).
+#      Якщо вписано токен GitHub — слухач ще й будить GitHub Actions (пости, табло)
+#      і передає ідеї адмінів у журнал (workflow «Ідея» в репо бота).
 #      Якщо вписано ID чату ліги — ще й пише онлайн-голи в групу.
 #
 # Усе, що має пережити перезапуск, лежить у /data (ключ, код, offset).
@@ -51,7 +52,8 @@ if [ ! -f "$KEY" ]; then
     ssh-keygen -q -t ed25519 -f "$KEY" -N "" -C "home-assistant-fpl-bot" \
         || fail "Не вдалося створити SSH-ключ."
 fi
-# Цей ключ використовує і git тут, і бот, коли пушить ідеї
+# Ключ лише для того, щоб забирати код. Сам аддон у GitHub нічого не пише:
+# ідеї адмінів записує workflow «Ідея» (його запускає слухач токеном будильника).
 export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$SSH_DIR/known_hosts -o ConnectTimeout=20"
 
 show_key() {
@@ -59,7 +61,7 @@ show_key() {
     log_warn "GitHub ще не пускає аддон у репозиторій бота."
     log_warn "Додай цей ключ: GitHub → репозиторій Fpl-league-bot → Settings →"
     log_warn "Deploy keys → Add deploy key. Title: Home Assistant,"
-    log_warn "Key: рядок нижче, і ОБОВ'ЯЗКОВО галочка «Allow write access»."
+    log_warn "Key: рядок нижче. Галочку «Allow write access» НЕ став — ключу досить читати."
     log_warn "Ключ — рядок між лініями нижче (від ssh-ed25519 до кінця):"
     echo "------------------------------------------------------------------"
     # Сам ключ — окремим рядком без позначок, щоб скопіювати без зайвого
@@ -112,10 +114,13 @@ else
         log_warn "Якщо це повторюється при живому інтернеті — перевір Deploy key у GitHub (ключ: $(cat "$KEY.pub"))."
     fi
 fi
-# Від чийого імені бот комітить ідеї
-git -C "$REPO_DIR" config user.name "Home Assistant"
-git -C "$REPO_DIR" config user.email "ha@fpl-league-bot.local"
 log_info "Версія коду: $(git -C "$REPO_DIR" log -1 --format='%h %s')"
+# Публічна половина ключа — не секрет. Показуємо щоразу: знадобиться, щоб
+# перевірити або заново додати Deploy key у GitHub (лише читання).
+log_info "Ключ аддона (Deploy key у GitHub, лише читання): $(cat "$KEY.pub")"
+if [ -z "$GH_DISPATCH_TOKEN" ]; then
+    log_warn "Нема «Токена GitHub для будильника»: будильник і журнал ідей вимкнені."
+fi
 
 # --- 4. Запуск слухача -------------------------------------------------------
 export TELEGRAM_BOT_TOKEN FPL_LEAGUE_ID ADMIN_IDS ADMIN_USERNAMES GH_DISPATCH_TOKEN TELEGRAM_CHAT_ID
