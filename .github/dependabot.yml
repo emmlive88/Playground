@@ -1,0 +1,9 @@
+# Dependabot: раз на місяць перевіряє, чи вийшли нові версії GitHub Actions,
+# і відкриває PR з новим SHA. Actions закріплені за SHA (а не за тегом v4),
+# щоб ніхто не міг непомітно підмінити код дії; цей PR — легальний спосіб оновитись.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
