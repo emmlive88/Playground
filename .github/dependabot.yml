@@ -1,9 +1,18 @@
-# Dependabot: раз на місяць перевіряє, чи вийшли нові версії GitHub Actions,
-# і відкриває PR з новим SHA. Actions закріплені за SHA (а не за тегом v4),
-# щоб ніхто не міг непомітно підмінити код дії; цей PR — легальний спосіб оновитись.
+# Dependabot: раз на місяць перевіряє, чи вийшли нові версії, і відкриває PR.
 version: 2
 updates:
+  # GitHub Actions закріплені за SHA (а не за тегом v4), щоб ніхто не міг
+  # непомітно підмінити код дії; PR від Dependabot — легальний спосіб оновитись.
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: monthly
+
+  # Базовий образ аддона FPL Bot (рядок FROM alpine:… у fpl_bot/Dockerfile).
+  # Dependabot запропонує новий реліз Alpine тим самим форматом тегу (3.21 → 3.22).
+  # Злив такий PR — у тому ж PR чи одразу після підніми version у fpl_bot/config.yaml,
+  # інакше Home Assistant не покаже кнопку «Оновити» і не перебудує аддон.
+  - package-ecosystem: docker
+    directory: /fpl_bot
     schedule:
       interval: monthly
